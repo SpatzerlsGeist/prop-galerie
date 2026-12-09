@@ -140,25 +140,31 @@ export default {
 
     const bez = ohneMention(kurz(d.bezeichnung, 80)) || spawn;
     const kategorie = ohneMention(kurz(d.kategorie, 40)) || 'Sonstiges';
+    // gleicher Aufbau wie die Bestellungen aus dem Spiel (YouTool Bestellsystem)
     const embed = {
-      title: `🛋️ Bestellung: ${bez}`,
-      color: 0x00f3ff,
+      title: '🛋️ Neue YouTool-Bestellung',
+      color: 0xf0a020,
       fields: [
-        { name: 'Besteller (IC)', value: ohneMention(name), inline: true },
-        { name: 'Kontakt (IC)', value: ohneMention(kontakt) || '–', inline: true },
-        { name: 'Menge', value: String(menge), inline: true },
-        { name: 'Kategorie', value: kategorie, inline: true },
-        { name: 'Spawnname', value: '`' + spawn + '`', inline: true },
-        { name: 'Wünsche', value: wunsch || '–' },
-        { name: 'Links', value: `[Plebmasters](https://forge.plebmasters.de/objects/${spawn}) · [Galerie](${galerie}/#)` },
+        { name: '🙋 Besteller', value: ohneMention(name) + (kontakt ? ` (Kontakt: ${ohneMention(kontakt)})` : '') },
+        { name: '🗂️ Kategorie', value: kategorie },
+        { name: '🛋️ Möbelstück', value: `${menge > 1 ? menge + '× ' : ''}${bez === spawn ? '' : bez + ' '}(\`${spawn}\`)` },
+        { name: '📝 Beschreibung / Wünsche', value: wunsch || '–' },
+        { name: '🔗 Plebmasters', value: `[Link 1](https://forge.plebmasters.de/objects/${spawn})` },
       ],
       thumbnail: galerie && String(d.bild || '').startsWith(`${galerie}/bilder/`) ? { url: kurz(d.bild, 300) } : undefined,
-      footer: { text: 'Über den Online-Katalog bestellt' },
+      footer: { text: 'YouTool Bestellsystem • Online-Katalog' },
       timestamp: new Date().toISOString(),
     };
+    // optional: Rolle anpingen (Variable DISCORD_ROLLE = Rollen-ID, z. B. vom YouTool-Team)
+    const rolle = /^\d{5,25}$/.test(String(env.DISCORD_ROLLE || '').trim()) ? String(env.DISCORD_ROLLE).trim() : '';
     const r = await fetch(env.DISCORD_WEBHOOK, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: 'Quantum · YouTool', embeds: [embed], allowed_mentions: { parse: [] } }),
+      body: JSON.stringify({
+        username: 'Youtool',
+        content: (rolle ? `<@&${rolle}> ` : '') + 'Neue YouTool-Bestellung ist eingegangen!',
+        embeds: [embed],
+        allowed_mentions: rolle ? { parse: [], roles: [rolle] } : { parse: [] },
+      }),
     });
     if (!r.ok) return antwort(502, { fehler: 'Discord hat die Bestellung nicht angenommen.' });
     liste.push(jetzt); zaehler.set(ip, liste);

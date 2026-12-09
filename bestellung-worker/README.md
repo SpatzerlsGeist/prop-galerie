@@ -19,6 +19,7 @@ Schutz eingebaut:
 3. **Edit code** → alles löschen → Inhalt von `worker.js` einfügen → **Deploy**.
 4. Zurück zum Worker → **Settings** → **Variables and Secrets** → **Add**:
    - `DISCORD_WEBHOOK` → Typ **Secret** → die Webhook-URL des Bestell-Kanals
+   - optional `DISCORD_ROLLE` → Typ **Text** → Rollen-ID, die bei jeder Bestellung angepingt wird (Discord: Entwicklermodus an, Rechtsklick auf die Rolle → „Rollen-ID kopieren“)
      (Discord: Kanal-Einstellungen → Integrationen → Webhooks → Neuer Webhook → URL kopieren)
    - `PROP_SCHLUESSEL` → Typ **Secret** → Inhalt der Datei `prop_fotobox/daten/prop_schluessel.txt`
      (damit wandelt der Worker die verschlüsselten Props wieder in Spawnnamen um; die Galerie selbst zeigt keine)
