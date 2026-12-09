@@ -67,10 +67,10 @@
 
   /* ---------- Reiter + Filter */
   nav.reiter {
-    position: sticky; top: var(--kopf-h); z-index: 5; display: flex; gap: 6px; padding: 10px 24px 0; overflow-x: auto; scrollbar-width: none;
+    position: sticky; top: var(--kopf-h); z-index: 5; display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 10px 24px 0;
     border-bottom: 1px solid var(--q-line); background: rgba(4, 8, 20, 0.86); backdrop-filter: blur(14px);
   }
-  nav.reiter::-webkit-scrollbar { display: none; }
+  @media (max-width: 1400px) { .reiter button { padding: 9px 12px; letter-spacing: 0.08em; gap: 6px; } }
   .reiter button {
     flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid transparent; border-bottom: none;
     border-radius: 12px 12px 0 0; background: transparent; color: var(--q-muted);
@@ -203,7 +203,9 @@
   /* ---------- Responsive */
   @media (max-width: 900px) {
     header { padding: 10px 14px; }
-    nav.reiter { padding: 8px 14px 0; }
+    /* schmal: eine Zeile zum Wischen, rechts ausgeblendet als Hinweis auf mehr */
+    nav.reiter { padding: 8px 14px 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+    nav.reiter.ende { -webkit-mask-image: none; mask-image: none; }
     .leiste, main, footer { padding-left: 14px; padding-right: 14px; }
     #suche { order: 5; flex: 1 1 100%; width: auto; }
     .gitter { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -356,6 +358,12 @@
       k.onclick = () => { zustand.reiter = r; zustand.gruppe = ''; zustand.seiten = 1; history.replaceState(null, '', r ? '#' + slug(r) : location.pathname + location.search); alles(); };
       nav.appendChild(k);
     }
+    // schmale Ansicht: aktiven Reiter sichtbar machen, Ausblendung rechts nur wenn noch mehr kommt
+    const endeMerken = () => nav.classList.toggle('ende', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4);
+    nav.onscroll = endeMerken;
+    const aktiv = nav.querySelector('button.an');
+    if (aktiv && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, aktiv.offsetLeft - nav.clientWidth / 2 + aktiv.offsetWidth / 2);
+    endeMerken();
     const unter = $('#unter'); unter.innerHTML = '';
     if (zustand.reiter) {
       const imReiter = b.filter((e) => e.reiter === zustand.reiter);
