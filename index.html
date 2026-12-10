@@ -328,7 +328,7 @@
   }
 
   // ---------------------------------------------------------------- Zustand
-  const zustand = { reiter: '', gruppe: '', suche: '', kaufbar: false, mitFoto: true, status: '', ohnePreis: false, seiten: 1 };
+  const zustand = { reiter: '', gruppe: '', suche: '', kaufbar: false, mitFoto: true, ohneFoto: false, status: '', ohnePreis: false, seiten: 1 };
   const slug = (t) => t.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-');
   let offen = null;
   const gewaehlt = new Set();
@@ -341,6 +341,7 @@
       (ohneOrt || !zustand.gruppe || e.gruppe === zustand.gruppe) &&
       (!zustand.kaufbar || e.kaufbar) &&
       (!bearbeiten || !zustand.mitFoto || e.foto) &&
+      (!bearbeiten || !zustand.ohneFoto || !e.foto) &&
       (!zustand.status || e.status === zustand.status) &&
       (!zustand.ohnePreis || e.preis == null) &&
       (!q || e.spawn.includes(q) || (e.klar && e.klar.includes(q)) || e.name.toLowerCase().includes(q) || e.gruppe.toLowerCase().includes(q)));
@@ -387,7 +388,14 @@
     if (!alle.some((e) => e.kaufbar) && !bearbeiten) return;
     schalter('Nur kaufbar', 'kaufbar', 'gruen');
     if (!bearbeiten) return;
-    schalter('Nur mit Foto', 'mitFoto');
+    // "Nur mit Foto" und "Ohne Foto" schließen sich aus
+    const fotoSchalter = (text, key, anders) => {
+      const c = el('button', 'chip' + (zustand[key] ? ' an' : ''), text);
+      c.onclick = () => { zustand[key] = !zustand[key]; if (zustand[key]) zustand[anders] = false; zustand.seiten = 1; alles(); };
+      f.appendChild(c);
+    };
+    fotoSchalter('Nur mit Foto', 'mitFoto', 'ohneFoto');
+    fotoSchalter('Ohne Foto', 'ohneFoto', 'mitFoto');
     schalter('Ohne Preis', 'ohnePreis');
     f.appendChild(el('span', 'trenner'));
     const s = el('select');
@@ -501,10 +509,15 @@
     const b = $('#bestBild'); b.innerHTML = '';
     if (e.foto && e.foto.datei && !(e.zensiert && !bearbeiten)) { const img = el('img'); img.src = bildPfad(e.foto.datei); img.alt = name; b.appendChild(img); }
     else if (e.zensiert) b.appendChild(el('span', 'platz zensiert', '🔞 Zensiert'));
-    const an = !!(BEST && BEST.url) && !e.nichtBestellbar;
-    $('#bestInfo').textContent = e.hinweis || (e.nichtBestellbar ? 'Dieses Prop kann nicht über YouTool bestellt werden.' : '');
-    $('#bestInfo').hidden = !(e.hinweis || e.nichtBestellbar);
-    $('#bestForm').hidden = !!e.nichtBestellbar;
+    // schon kaufbar: keine Bestellung nötig, ab in den Laden
+    const imShop = !!e.kaufbar && !e.nichtBestellbar;
+    const gesperrt = !!e.nichtBestellbar || imShop;
+    const an = !!(BEST && BEST.url) && !gesperrt;
+    $('#bestInfo').textContent = imShop
+      ? '🛒 Das gibt es schon fertig bei YouTool! Schau dich in unserem Shop um, dort kannst du es direkt kaufen.'
+      : (e.hinweis || (e.nichtBestellbar ? 'Dieses Prop kann nicht über YouTool bestellt werden.' : ''));
+    $('#bestInfo').hidden = !(imShop || e.hinweis || e.nichtBestellbar);
+    $('#bestForm').hidden = gesperrt;
     $('#bestForm').querySelectorAll('input, textarea, button').forEach((x) => { if (x.id !== 'bWebsite') x.disabled = !an; });
     $('#bestHinweis').textContent = an ? 'Deine Bestellung geht direkt an YouTool. Du wirst IC kontaktiert.' : 'Bestellen über die Galerie ist noch nicht eingerichtet. Bitte bestell über die App YouTool im Spiel.';
     $('#bName').value = localStorage.getItem('best_name') || ''; $('#bKontakt').value = localStorage.getItem('best_kontakt') || '';
