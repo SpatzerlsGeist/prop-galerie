@@ -141,6 +141,8 @@ export default {
     const bez = ohneMention(kurz(d.bezeichnung, 80)) || spawn;
     const kategorie = ohneMention(kurz(d.kategorie, 40)) || 'Sonstiges';
     // gleicher Aufbau wie die Bestellungen aus dem Spiel (YouTool Bestellsystem)
+    // Bild aus der eigenen Galerie (Plebmasters kennt die Kauf-Props nicht)
+    const bildUrl = galerie && String(d.bild || '').startsWith(`${galerie}/bilder/`) ? kurz(d.bild, 300) : '';
     const embed = {
       title: '🛋️ Neue YouTool-Bestellung',
       color: 0xf0a020,
@@ -149,9 +151,9 @@ export default {
         { name: '🗂️ Kategorie', value: kategorie },
         { name: '🛋️ Möbelstück', value: `${menge > 1 ? menge + '× ' : ''}${bez === spawn ? '' : bez + ' '}(\`${spawn}\`)` },
         { name: '📝 Beschreibung / Wünsche', value: wunsch || '–' },
-        { name: '🔗 Plebmasters', value: `[Link 1](https://forge.plebmasters.de/objects/${spawn})` },
+        { name: '🔗 Bild', value: bildUrl ? `[Foto ansehen](${bildUrl})` : (galerie ? `[Zur Galerie](${galerie}/)` : '–') },
       ],
-      thumbnail: galerie && String(d.bild || '').startsWith(`${galerie}/bilder/`) ? { url: kurz(d.bild, 300) } : undefined,
+      thumbnail: bildUrl ? { url: bildUrl } : undefined,
       footer: { text: 'YouTool Bestellsystem • Online-Katalog' },
       timestamp: new Date().toISOString(),
     };
