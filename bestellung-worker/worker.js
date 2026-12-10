@@ -24,8 +24,9 @@ async function bekannteProps(galerie) {
     return JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1));
   };
   try { for (const f of await liste('fotoliste.js')) if (f && f.token) tokens.set(f.token, f.id); } catch {}
-  try { for (const p of await liste('props.js')) if (p && p.nichtBestellbar) gesperrt.add(p.id); } catch {}
-  propCache = { zeit: Date.now(), tokens, gesperrt };
+  const imShop = new Set();  // ids, die es schon im Laden gibt (kaufbar)
+  try { for (const p of await liste('props.js')) { if (p && p.nichtBestellbar) gesperrt.add(p.id); else if (p && p.kaufbar) imShop.add(p.id); } } catch {}
+  propCache = { zeit: Date.now(), tokens, gesperrt, imShop };
   return propCache;
 }
 
@@ -134,6 +135,7 @@ export default {
     const props = await bekannteProps(galerie);
     if (props.tokens.size && !props.tokens.has(token)) return antwort(400, { fehler: 'Dieses Prop gibt es in der Galerie nicht.' });
     if (props.gesperrt.has(props.tokens.get(token))) return antwort(400, { fehler: 'Dieses Prop kann nicht über YouTool bestellt werden.' });
+    if (props.imShop && props.imShop.has(props.tokens.get(token))) return antwort(400, { fehler: 'Das gibt es schon fertig bei YouTool. Schau dich in unserem Shop um!' });
     let spawn;
     try { spawn = (await spawnAus(token, env.PROP_SCHLUESSEL)).toLowerCase(); } catch { return antwort(400, { fehler: 'Unbekanntes Prop.' }); }
     if (!/^[a-z0-9_]+$/.test(spawn)) return antwort(400, { fehler: 'Unbekanntes Prop.' });
