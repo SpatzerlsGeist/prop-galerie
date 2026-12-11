@@ -300,7 +300,7 @@
       return {
         spawn: k, foto: f || null, name: p.name || '', raum: p.raum || '', unter: p.unter || '', preis: p.preis ?? null, preisNeu: p.preisNeu ?? null,
         kaufbar: !!p.kaufbar, status: p.status || 'ungeprueft', notiz: p.notiz || '', herkunft: p.herkunft || (f && f.kategorie) || '', displayPreise: p.displayPreise || null, nichtBestellbar: !!p.nichtBestellbar, hinweis: p.hinweis || '',
-        zensiert: !!p.zensiert || !!(f && f.zensiert), ausgeblendet: !!p.ausgeblendet,
+        zensiert: !!p.zensiert || !!(f && f.zensiert), ausgeblendet: !!p.ausgeblendet, freigegeben: !!p.freigegeben,
         festReiter: p.reiter || '', festGruppe: p.gruppe || '',
       };
     });
@@ -328,7 +328,7 @@
   }
 
   // ---------------------------------------------------------------- Zustand
-  const zustand = { reiter: '', gruppe: '', suche: '', kaufbar: false, mitFoto: true, ohneFoto: false, status: '', ohnePreis: false, seiten: 1 };
+  const zustand = { reiter: '', gruppe: '', suche: '', kaufbar: false, mitFoto: true, ohneFoto: false, status: '', ohnePreis: false, datum: '', nichtFrei: false, seiten: 1 };
   const slug = (t) => t.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '-');
   let offen = null;
   const gewaehlt = new Set();
@@ -344,6 +344,8 @@
       (!bearbeiten || !zustand.ohneFoto || !e.foto) &&
       (!zustand.status || e.status === zustand.status) &&
       (!zustand.ohnePreis || e.preis == null) &&
+      (!bearbeiten || !zustand.datum || (e.foto && String(e.foto.datum || '').startsWith(zustand.datum))) &&
+      (!bearbeiten || !zustand.nichtFrei || !e.freigegeben) &&
       (!q || e.spawn.includes(q) || (e.klar && e.klar.includes(q)) || e.name.toLowerCase().includes(q) || e.gruppe.toLowerCase().includes(q)));
   }
 
@@ -402,6 +404,14 @@
     s.innerHTML = '<option value="">Alle Status</option>' + Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
     s.value = zustand.status; s.onchange = () => { zustand.status = s.value; zustand.seiten = 1; alles(); };
     f.appendChild(s);
+    // Fotografiert am: z. B. alle Props von heute
+    const tage = new Map();
+    for (const e of alle) { const t = e.foto && String(e.foto.datum || '').slice(0, 10); if (t) tage.set(t, (tage.get(t) || 0) + 1); }
+    const d = el('select'); d.title = 'Nur Props zeigen, die an diesem Tag fotografiert wurden';
+    d.innerHTML = '<option value="">Alle Tage</option>' + [...tage.keys()].sort().reverse().map((t) => `<option value="${t}">📷 ${t.slice(8, 10)}.${t.slice(5, 7)}.${t.slice(0, 4)} (${tage.get(t)})</option>`).join('');
+    d.value = zustand.datum; d.onchange = () => { zustand.datum = d.value; zustand.seiten = 1; alles(); };
+    f.appendChild(d);
+    schalter('Noch nicht live', 'nichtFrei');
   }
 
   function drehAnimation(huelle, img, foto, inset) {
